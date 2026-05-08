@@ -8,8 +8,10 @@ from pydantic import BaseModel, Field, ValidationError
 
 try:
     from google import genai
+    from google.genai import errors
     from google.genai import types
 except ImportError:
+    errors = None
     genai = None
     types = None
 
@@ -52,6 +54,9 @@ def generate_account_brief(
     except BriefGenerationError:
         raise
     except Exception as exc:
+        api_error_message = _format_gemini_api_error(exc)
+        if api_error_message:
+            raise BriefGenerationError(api_error_message) from exc
         raise BriefGenerationError(
             "Gemini API request failed. Check GEMINI_API_KEY, network access, and model availability."
         ) from exc
@@ -59,6 +64,22 @@ def generate_account_brief(
     text = response.text or ""
 
     return parse_gemini_response(text)
+
+
+def _format_gemini_api_error(exc: Exception) -> str | None:
+    if errors is None or not isinstance(exc, errors.APIError):
+        return None
+
+    status_code = getattr(exc, "code", None) or getattr(exc, "status_code", None)
+    status = getattr(exc, "status", None)
+    message = getattr(exc, "message", None)
+    if not message:
+        message = str(exc).splitlines()[0]
+
+    details = " ".join(str(part) for part in (status_code, status) if part)
+    if details:
+        return f"Gemini API request failed ({details}): {message}"
+    return f"Gemini API request failed: {message}"
 
 
 def _get_client() -> Any:
