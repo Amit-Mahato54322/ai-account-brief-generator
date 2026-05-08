@@ -126,6 +126,60 @@ h2 {
   margin-top: 20px;
 }
 
+.history-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+  padding: 16px;
+}
+
+.history-item {
+  display: grid;
+  gap: 5px;
+  min-height: 104px;
+  border: 1px solid #d8e0ec;
+  border-radius: 8px;
+  background: #fbfdff;
+  color: #172033;
+  padding: 12px;
+  text-align: left;
+  transition:
+    border-color 140ms ease,
+    box-shadow 140ms ease,
+    transform 140ms ease;
+}
+
+.history-item:hover,
+.history-item.active {
+  border-color: #2d6cdf;
+  box-shadow: 0 8px 18px rgb(45 108 223 / 10%);
+  transform: translateY(-1px);
+}
+
+.history-company {
+  font-weight: 750;
+}
+
+.history-meta,
+.history-date {
+  color: #596b84;
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+
+.history-state {
+  display: grid;
+  min-height: 104px;
+  place-items: center;
+  padding: 18px;
+  color: #66758d;
+  text-align: center;
+}
+
+.history-state.error {
+  color: #9f1c13;
+}
+
 .account-form {
   display: grid;
   gap: 16px;
