@@ -1,109 +1,184 @@
 # AI Account Brief Generator
 
-A lightweight AI-assisted workflow tool that turns messy pasted company and account notes into structured GTM account briefs. The app is built as a polished internal productivity demo for developer GTM, sales engineering, and workflow automation use cases.
-
-## Why I Built This
-
-This project was designed for a Cloudflare Developer GTM Intern resume portfolio. It demonstrates how AI workflow automation can help GTM and developer-facing teams turn unstructured account research into reusable briefs, discovery questions, product positioning, and follow-up drafts.
-
-The app uses the Gemini API to turn account notes into structured briefs. Configure `GEMINI_API_KEY` in the backend `.env` file before generating briefs.
+A full-stack account brief workflow for turning company context, website details, product area, and raw notes into structured GTM briefs with Gemini. The app now includes FastAPI-owned JWT authentication and persists each user account's briefs in Supabase PostgreSQL through SQLAlchemy.
 
 ## Features
 
-- Generate a 5-section account brief from pasted notes.
-- Save generated briefs locally in SQLite.
-- View and reload recent briefs.
-- Edit generated sections in the browser.
-- Copy the full brief as Markdown.
-- Export the brief as a `.md` file.
-- Generate briefs with Gemini using the API key from the backend `.env` file.
-- Return a clear API error if Gemini is not configured or the model call fails.
+- Register and log in with email/password.
+- Hash passwords with bcrypt/passlib.
+- Authenticate protected API calls with JWT bearer tokens.
+- Generate 5-section account briefs with Gemini.
+- Save accounts and briefs to Supabase PostgreSQL.
+- Show only the authenticated user's brief history.
+- Reload a saved brief and export the current brief as Markdown.
 
 ## Tech Stack
 
-- Backend: Python, FastAPI, Pydantic, SQLite
-- Frontend: React, Vite, CSS
-- AI: Gemini API via `google-genai`
-- Storage: local SQLite database
-- Version control: Git with phase-based commits
+- Frontend: React, Vite, plain CSS
+- Backend: FastAPI, Pydantic, SQLAlchemy
+- Database: Supabase PostgreSQL via `DATABASE_URL`
+- Auth: FastAPI JWT auth with `python-jose`
+- Password hashing: `passlib[bcrypt]`
+- AI: Gemini API through `google-genai`
 
-## Architecture
+No Docker, Docker Compose, Supabase Auth, or local PostgreSQL setup is required.
+
+## Project Structure
 
 ```text
-frontend/
-  src/App.jsx                    Main workflow state
-  src/api.js                     Backend API client
-  src/components/AccountForm.jsx Account input and validation
-  src/components/BriefOutput.jsx Editable brief, copy, Markdown export
-  src/components/HistoryList.jsx Saved brief history
-
 backend/
-  app/main.py                    FastAPI app and route handlers
-  app/schemas.py                 Pydantic request/response models
-  app/database.py                SQLite setup and persistence helpers
-  app/ai_service.py              Gemini generation and response validation
-  app/prompt_templates.py        Prompt contract for structured JSON output
+  app/
+    main.py
+    database.py
+    models.py
+    schemas.py
+    auth.py
+    ai_service.py
+    routes/
+      auth_routes.py
+      brief_routes.py
+  requirements.txt
+  .env.example
+
+frontend/
+  src/
+    App.jsx
+    api.js
+    components/
+    utils/
+  .env.example
 ```
 
-## API Endpoints
+## Environment Variables
 
-| Method | Endpoint | Purpose |
-| --- | --- | --- |
-| `GET` | `/` | Basic API status |
-| `GET` | `/health` | Health check |
-| `POST` | `/generate-brief` | Generate and save a structured account brief |
-| `GET` | `/briefs` | Return saved brief history |
-| `GET` | `/briefs/{brief_id}` | Return one saved brief |
+Create local env files from the examples. Do not commit real `.env` files, API keys, passwords, database URLs with real credentials, or JWT secrets.
 
-## Local Setup
-
-### Backend
+Backend `backend/.env`:
 
 ```bash
-cd ai-account-brief-generator/backend
+GEMINI_API_KEY=your_gemini_api_key_here
+DATABASE_URL=postgresql://postgres.mcncadmyfjstamiwirrn:YOUR_SUPABASE_DATABASE_PASSWORD@aws-1-us-west-2.pooler.supabase.com:6543/postgres?pgbouncer=true
+JWT_SECRET_KEY=replace_with_a_long_random_secret
+JWT_ALGORITHM=HS256
+ACCESS_TOKEN_EXPIRE_MINUTES=60
+```
+
+Frontend `frontend/.env`:
+
+```bash
+VITE_API_BASE_URL=http://127.0.0.1:8000
+```
+
+## Supabase PostgreSQL Setup
+
+1. Create a Supabase account.
+2. Create a new Supabase project.
+3. Go to the project dashboard and click Connect.
+4. Copy the PostgreSQL pooler connection string.
+5. Use the transaction pooler URL on port `6543` if Supabase provides it.
+6. Replace the password placeholder with the real database password.
+7. Add the final URL as `DATABASE_URL` in `backend/.env`.
+8. Run the backend. SQLAlchemy creates the `users`, `accounts`, and `briefs` tables automatically on startup.
+
+Keep the `?pgbouncer=true` pooler format if Supabase provides it. The backend uses `pool_pre_ping=True` and does not configure prepared statements.
+
+## Backend Setup
+
+```bash
+cd backend
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
+cp .env.example .env
+```
+
+Fill in `backend/.env`, then run:
+
+```bash
 uvicorn app.main:app --reload
 ```
 
-The backend runs at `http://127.0.0.1:8000`.
+The backend runs at `http://127.0.0.1:8000`. API docs are available at `http://127.0.0.1:8000/docs`.
 
-### Frontend
+## Frontend Setup
 
 ```bash
-cd ai-account-brief-generator/frontend
+cd frontend
 npm install
+cp .env.example .env
 npm run dev
 ```
 
 The frontend runs at `http://localhost:5173`.
 
-If the backend is running on a different URL, set `VITE_API_BASE_URL` before starting Vite.
+## API Endpoints
 
-## Environment Variables
+| Method | Endpoint | Auth | Purpose |
+| --- | --- | --- | --- |
+| `GET` | `/` | No | API status |
+| `GET` | `/health` | No | Health check |
+| `POST` | `/auth/register` | No | Create a user |
+| `POST` | `/auth/login` | No | Return a JWT access token |
+| `POST` | `/briefs/generate` | Bearer token | Generate and save a brief |
+| `GET` | `/briefs` | Bearer token | List only the current user's briefs |
+| `GET` | `/briefs/{brief_id}` | Bearer token | Load one owned brief |
 
-Create a local backend environment file only if you want real LLM calls:
+## Auth Flow
+
+1. Register with email and password.
+2. Log in to receive an access token.
+3. The frontend stores the token in `localStorage`.
+4. Protected calls send `Authorization: Bearer <token>`.
+5. Logout clears the token and returns to the login screen.
+
+JWT payloads store the user id in `sub`. The backend rejects invalid tokens, missing users, duplicate emails, invalid credentials, and attempts to access another user's briefs.
+
+## Markdown Export
+
+The current brief exports as:
+
+```text
+# Account Brief: {company_name}
+
+## Company Summary
+...
+
+## Pain Points
+...
+
+## Discovery Questions
+...
+
+## Product Angle
+...
+
+## Follow-Up Email
+...
+```
+
+## Local Testing
+
+Backend:
 
 ```bash
 cd backend
-cp .env.example .env
+source .venv/bin/activate
+python -c "from app.main import app; print(app.title)"
+uvicorn app.main:app --reload
 ```
 
-Then add:
+Then open `/docs`, register a user, log in, authorize with the bearer token, and call protected brief endpoints.
+
+Frontend:
 
 ```bash
-GEMINI_API_KEY=your_api_key_here
-GEMINI_MODEL=gemini-2.5-flash
+cd frontend
+npm install
+npm run build
+npm run dev
 ```
 
-Do not commit `.env`. It is ignored by Git.
-
-## Gemini Generation
-
-The backend requires `GEMINI_API_KEY`. If the key is missing, the Gemini SDK is not installed, the API call fails, or Gemini returns an invalid brief shape, `/generate-brief` returns an error instead of saving mock data.
-
-## Example Input
+## Sample Test Notes
 
 ```text
 Company Name: Acme Health
@@ -111,46 +186,12 @@ Website: https://acmehealth.example
 Product Area: Developer platform, edge compute, and API security
 
 Raw Notes:
-Acme Health is scaling its patient portal and API traffic across multiple regions. The team is concerned about latency, bot traffic, and protecting sensitive user workflows. They are exploring serverless deployment options and want better performance without managing more infrastructure. They are also comparing different edge and cloud providers.
+Acme Health is scaling its patient portal and API traffic across multiple regions. The team is concerned about latency, bot traffic, and protecting sensitive user workflows. They are exploring serverless deployment options and want better performance without managing more infrastructure. They are comparing edge and cloud providers and need clearer deployment ownership across platform and security teams.
 ```
 
-## Example Output
+## Notes
 
-```text
-Company Summary
-Acme Health appears to be evaluating needs related to developer platform, edge compute, and API security...
-
-Possible Pain Points
-- Clarify which issues are highest priority and already budgeted.
-- Notes suggest potential friction around the product area, but the specific business impact needs confirmation.
-
-Technical Discovery Questions
-- What triggered the current review?
-- Which teams own evaluation, implementation, security review, and operations?
-
-Suggested Product Angle
-Position the product area around reducing operational complexity, improving developer speed, and supporting a clearer path from evaluation to production.
-
-Follow-Up Email Draft
-A concise follow-up email grounded in the supplied notes.
-```
-
-## Screenshots
-
-Add demo screenshots to the `screenshots/` directory after running the app locally.
-
-Suggested captures:
-
-- Empty state
-- Generated brief
-- Recent briefs history
-- Markdown export result
-
-## Future Improvements
-
-- Add automated backend tests with temporary SQLite databases.
-- Add Playwright coverage for the full browser workflow.
-- Add optional model selection and structured JSON schema enforcement for real LLM calls.
-- Add search and filtering for saved briefs.
-- Add import/export for local demo datasets.
-- Add richer prompt controls for tone, persona, and product family.
+- Supabase is used only as PostgreSQL hosting.
+- Authentication is implemented in FastAPI, not Supabase Auth.
+- The backend does not expose `GEMINI_API_KEY` to the frontend.
+- Missing `DATABASE_URL`, missing `JWT_SECRET_KEY`, invalid login, duplicate email, missing/invalid token, brief-not-found, Gemini failures, and database failures return clear API errors.
