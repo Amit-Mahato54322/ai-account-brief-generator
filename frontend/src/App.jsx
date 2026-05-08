@@ -1,13 +1,6 @@
 import { useState } from "react";
 import AccountForm from "./components/AccountForm.jsx";
-
-const sectionLabels = [
-  ["company_summary", "Company Summary"],
-  ["pain_points", "Possible Pain Points"],
-  ["discovery_questions", "Technical Discovery Questions"],
-  ["product_angle", "Suggested Product Angle"],
-  ["follow_up_email", "Follow-Up Email Draft"],
-];
+import BriefOutput from "./components/BriefOutput.jsx";
 
 function App() {
   const [currentBrief, setCurrentBrief] = useState(null);
@@ -35,18 +28,7 @@ function App() {
             <h2>Generated Brief</h2>
           </div>
           {currentBrief ? (
-            <div className="brief-preview">
-              <div className="brief-title">
-                <span>{currentBrief.company_name}</span>
-                {currentBrief.product_area ? <small>{currentBrief.product_area}</small> : null}
-              </div>
-              {sectionLabels.map(([key, label]) => (
-                <section className="brief-section" key={key}>
-                  <h3>{label}</h3>
-                  <p>{currentBrief.generated_sections[key]}</p>
-                </section>
-              ))}
-            </div>
+            <BriefOutput brief={currentBrief} onBriefChange={setCurrentBrief} />
           ) : (
             <div className="placeholder-block">
               <span>No brief generated yet</span>
