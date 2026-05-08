@@ -9,6 +9,8 @@ function App() {
   const [briefs, setBriefs] = useState([]);
   const [historyError, setHistoryError] = useState("");
   const [isHistoryLoading, setIsHistoryLoading] = useState(true);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [isSelectingBrief, setIsSelectingBrief] = useState(false);
 
   const loadHistory = useCallback(async () => {
     setHistoryError("");
@@ -33,11 +35,14 @@ function App() {
 
   async function handleSelectBrief(id) {
     setHistoryError("");
+    setIsSelectingBrief(true);
     try {
       const brief = await getBriefById(id);
       setCurrentBrief(brief);
     } catch {
       setHistoryError("Selected brief could not be loaded.");
+    } finally {
+      setIsSelectingBrief(false);
     }
   }
 
@@ -56,14 +61,21 @@ function App() {
           <div className="panel-heading">
             <h2>Account Context</h2>
           </div>
-          <AccountForm onGenerated={handleGenerated} />
+          <AccountForm
+            onGenerated={handleGenerated}
+            onGenerationStateChange={setIsGenerating}
+          />
         </section>
 
         <section className="panel">
           <div className="panel-heading">
             <h2>Generated Brief</h2>
           </div>
-          {currentBrief ? (
+          {isGenerating || isSelectingBrief ? (
+            <div className="placeholder-block">
+              <span>{isGenerating ? "Generating brief..." : "Loading brief..."}</span>
+            </div>
+          ) : currentBrief ? (
             <BriefOutput brief={currentBrief} onBriefChange={setCurrentBrief} />
           ) : (
             <div className="placeholder-block">

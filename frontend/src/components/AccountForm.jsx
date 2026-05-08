@@ -8,7 +8,7 @@ const initialForm = {
   raw_notes: "",
 };
 
-function AccountForm({ onGenerated }) {
+function AccountForm({ onGenerated, onGenerationStateChange }) {
   const [formData, setFormData] = useState(initialForm);
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState("");
@@ -33,6 +33,7 @@ function AccountForm({ onGenerated }) {
     }
 
     setIsSubmitting(true);
+    onGenerationStateChange(true);
     try {
       const brief = await generateBrief({
         company_name: formData.company_name.trim(),
@@ -45,6 +46,7 @@ function AccountForm({ onGenerated }) {
       setSubmitError(error.message || "Brief generation failed.");
     } finally {
       setIsSubmitting(false);
+      onGenerationStateChange(false);
     }
   }
 

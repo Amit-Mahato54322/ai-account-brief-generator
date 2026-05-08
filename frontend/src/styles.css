@@ -379,4 +379,12 @@ h2 {
   h1 {
     font-size: 2.2rem;
   }
+
+  .brief-toolbar {
+    display: grid;
+  }
+
+  .brief-actions {
+    justify-content: flex-start;
+  }
 }
