@@ -12,6 +12,24 @@ A full-stack account brief workflow for turning company context, website details
 - Show only the authenticated user's brief history.
 - Reload a saved brief and export the current brief as Markdown.
 
+## Demo Screenshots
+
+### Login and Register
+
+![Login and registration page](screenshots/login-register-page.png)
+
+### Generated Account Brief
+
+![Generated account brief demo](screenshots/brief-generated-demo.png)
+
+### Markdown Export
+
+![Markdown export demo](screenshots/markdown-export.png)
+
+### API Endpoints
+
+![FastAPI API endpoints](screenshots/api-endpoints.png)
+
 ## Tech Stack
 
 - Frontend: React, Vite, plain CSS
