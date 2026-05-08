@@ -56,47 +56,49 @@ function App() {
         </div>
       </header>
 
-      <main className="workspace-grid">
-        <section className="panel">
+      <div className="content-grid">
+        <main className="workspace-grid">
+          <section className="panel account-panel">
+            <div className="panel-heading">
+              <h2>Account Context</h2>
+            </div>
+            <AccountForm
+              onGenerated={handleGenerated}
+              onGenerationStateChange={setIsGenerating}
+            />
+          </section>
+
+          <section className="panel brief-panel">
+            <div className="panel-heading">
+              <h2>Generated Brief</h2>
+            </div>
+            {isGenerating || isSelectingBrief ? (
+              <div className="placeholder-block">
+                <span>{isGenerating ? "Generating brief..." : "Loading brief..."}</span>
+              </div>
+            ) : currentBrief ? (
+              <BriefOutput brief={currentBrief} onBriefChange={setCurrentBrief} />
+            ) : (
+              <div className="placeholder-block">
+                <span>No brief generated yet</span>
+              </div>
+            )}
+          </section>
+        </main>
+
+        <aside className="panel history-panel">
           <div className="panel-heading">
-            <h2>Account Context</h2>
+            <h2>Recent Briefs</h2>
           </div>
-          <AccountForm
-            onGenerated={handleGenerated}
-            onGenerationStateChange={setIsGenerating}
+          <HistoryList
+            briefs={briefs}
+            selectedId={currentBrief?.id}
+            isLoading={isHistoryLoading}
+            error={historyError}
+            onSelect={handleSelectBrief}
           />
-        </section>
-
-        <section className="panel">
-          <div className="panel-heading">
-            <h2>Generated Brief</h2>
-          </div>
-          {isGenerating || isSelectingBrief ? (
-            <div className="placeholder-block">
-              <span>{isGenerating ? "Generating brief..." : "Loading brief..."}</span>
-            </div>
-          ) : currentBrief ? (
-            <BriefOutput brief={currentBrief} onBriefChange={setCurrentBrief} />
-          ) : (
-            <div className="placeholder-block">
-              <span>No brief generated yet</span>
-            </div>
-          )}
-        </section>
-      </main>
-
-      <aside className="panel history-panel">
-        <div className="panel-heading">
-          <h2>Recent Briefs</h2>
-        </div>
-        <HistoryList
-          briefs={briefs}
-          selectedId={currentBrief?.id}
-          isLoading={isHistoryLoading}
-          error={historyError}
-          onSelect={handleSelectBrief}
-        />
-      </aside>
+        </aside>
+      </div>
     </div>
   );
 }
