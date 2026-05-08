@@ -1,185 +1,95 @@
-import json
-import logging
 import os
-from pathlib import Path
-
 from dotenv import load_dotenv
-from openai import OpenAI
+from google import genai
 
-from app.prompt_templates import build_account_brief_prompt
+load_dotenv()
 
+api_key = os.getenv("GEMINI_API_KEY")
 
-BriefSections = dict[str, str]
-logger = logging.getLogger(__name__)
+if not api_key:
+    raise RuntimeError("GEMINI_API_KEY is missing. Add it to your .env file.")
 
-SECTION_KEYS = [
-    "company_summary",
-    "pain_points",
-    "discovery_questions",
-    "product_angle",
-    "follow_up_email",
-]
-
-SECTION_ALIASES = {
-    "Company Summary": "company_summary",
-    "Possible Pain Points": "pain_points",
-    "Technical Discovery Questions": "discovery_questions",
-    "Suggested Product Angle": "product_angle",
-    "Follow-Up Email Draft": "follow_up_email",
-}
-
-DEFAULT_MODEL = "gpt-4o-mini"
-ENV_PATH = Path(__file__).resolve().parents[1] / ".env"
-load_dotenv(ENV_PATH)
-
-
-def generate_mock_brief(
-    company_name: str,
-    website: str | None,
-    product_area: str | None,
-    raw_notes: str,
-) -> BriefSections:
-    clean_company = company_name.strip()
-    clean_website = (website or "").strip()
-    clean_product_area = (product_area or "the relevant product area").strip()
-    clean_notes = raw_notes.strip()
-    notes_preview = _preview(clean_notes)
-    website_context = f" Its website is listed as {clean_website}." if clean_website else ""
-
-    return {
-        "company_summary": (
-            f"{clean_company} appears to be evaluating needs related to "
-            f"{clean_product_area}.{website_context} Based on the provided notes: "
-            f"{notes_preview} This summary should be validated with the account team "
-            "because no external facts were used."
-        ),
-        "pain_points": "\n".join(
-            [
-                "- Clarify which issues are highest priority and already budgeted.",
-                f"- Notes suggest potential friction around {clean_product_area}, but the specific business impact needs confirmation.",
-                "- Identify current tooling, ownership, and operational constraints before recommending a path.",
-                "- Confirm whether performance, security, reliability, developer velocity, or infrastructure overhead is the primary driver.",
-            ]
-        ),
-        "discovery_questions": "\n".join(
-            [
-                f"- What triggered the current review of {clean_product_area}?",
-                "- Which teams own evaluation, implementation, security review, and ongoing operations?",
-                "- What user workflows or developer workflows are most sensitive to latency, reliability, or security issues?",
-                "- What solutions are currently in place, and where are they falling short?",
-                "- What constraints should shape the recommendation: timeline, compliance, budget, integration effort, or staffing?",
-            ]
-        ),
-        "product_angle": (
-            f"Position {clean_product_area} around a practical workflow improvement for "
-            f"{clean_company}: reduce operational complexity, improve developer speed, "
-            "and create a clearer path from evaluation to production. Keep the first "
-            "conversation focused on the confirmed problems in the notes, then map only "
-            "the relevant capabilities to those needs."
-        ),
-        "follow_up_email": (
-            f"Subject: Follow-up on {clean_company}'s {clean_product_area} priorities\n\n"
-            f"Hi {{first_name}},\n\n"
-            f"Based on the notes around {clean_company}'s current priorities, it sounds like "
-            f"the team is exploring where {clean_product_area} could improve performance, "
-            "security, developer velocity, or infrastructure overhead.\n\n"
-            "A useful next step may be a short technical discovery conversation to confirm "
-            "the most important workflows, current architecture, evaluation criteria, and "
-            "any operational constraints before recommending a specific approach.\n\n"
-            "Would it be helpful to compare the current workflow against a lightweight "
-            "implementation path and identify the highest-impact opportunities?\n\n"
-            "Best,\n"
-            "{sender_name}"
-        ),
-    }
+client = genai.Client(api_key=api_key)
 
 
 def generate_account_brief(
     company_name: str,
-    website: str | None,
-    product_area: str | None,
-    raw_notes: str,
-) -> BriefSections:
-    api_key = os.getenv("OPENAI_API_KEY", "").strip()
-    if not api_key:
-        return generate_mock_brief(company_name, website, product_area, raw_notes)
+    website: str,
+    product_area: str,
+    raw_notes: str
+) -> dict:
+    prompt = f"""
+You are helping a developer go-to-market team prepare an account research brief.
 
-    try:
-        return generate_llm_brief(company_name, website, product_area, raw_notes, api_key)
-    except Exception:
-        logger.warning("LLM generation failed; using mock fallback.")
-        return generate_mock_brief(company_name, website, product_area, raw_notes)
+Use ONLY the information provided below. Do not invent facts. If something is missing, say what needs to be clarified.
 
+Company Name:
+{company_name}
 
-def generate_llm_brief(
-    company_name: str,
-    website: str | None,
-    product_area: str | None,
-    raw_notes: str,
-    api_key: str,
-) -> BriefSections:
-    prompt = build_account_brief_prompt(company_name, website, product_area, raw_notes)
-    client = OpenAI(api_key=api_key)
-    response = client.chat.completions.create(
-        model=DEFAULT_MODEL,
-        messages=[
-            {
-                "role": "system",
-                "content": (
-                    "You produce concise account briefs for developer GTM teams. "
-                    "Return valid JSON only."
-                ),
-            },
-            {
-                "role": "user",
-                "content": (
-                    f"{prompt}\n\n"
-                    "Return a valid JSON object with exactly these snake_case keys: "
-                    "company_summary, pain_points, discovery_questions, product_angle, "
-                    "follow_up_email. Do not wrap the JSON in Markdown."
-                ),
-            },
-        ],
-        temperature=0.2,
+Website:
+{website}
+
+Product Area:
+{product_area}
+
+Raw Account Notes:
+{raw_notes}
+
+Return the response in this exact format:
+
+COMPANY_SUMMARY:
+Write 3-4 sentences explaining what the company does and what context matters.
+
+PAIN_POINTS:
+List 3-5 likely technical or business pain points based only on the notes.
+
+DISCOVERY_QUESTIONS:
+Write 5 useful technical discovery questions.
+
+PRODUCT_ANGLE:
+Explain how a developer platform, edge compute, security, performance, or AI tooling could be positioned.
+
+FOLLOW_UP_EMAIL:
+Write a short professional follow-up email based on the notes.
+"""
+
+    response = client.models.generate_content(
+        model="gemini-2.5-flash",
+        contents=prompt,
     )
 
-    content = response.choices[0].message.content or ""
-    return _parse_llm_response(content)
+    text = response.text or ""
+
+    return parse_gemini_response(text)
 
 
-def _preview(text: str, limit: int = 260) -> str:
-    normalized = " ".join(text.split())
-    if len(normalized) <= limit:
-        return normalized
-    return normalized[: limit - 3].rstrip() + "..."
+def parse_gemini_response(text: str) -> dict:
+    sections = {
+        "company_summary": "",
+        "pain_points": "",
+        "discovery_questions": "",
+        "product_angle": "",
+        "follow_up_email": "",
+    }
 
+    markers = {
+        "COMPANY_SUMMARY:": "company_summary",
+        "PAIN_POINTS:": "pain_points",
+        "DISCOVERY_QUESTIONS:": "discovery_questions",
+        "PRODUCT_ANGLE:": "product_angle",
+        "FOLLOW_UP_EMAIL:": "follow_up_email",
+    }
 
-def _parse_llm_response(content: str) -> BriefSections:
-    parsed = json.loads(_strip_code_fence(content))
-    if not isinstance(parsed, dict):
-        raise ValueError("LLM response was not a JSON object.")
+    current_key = None
 
-    normalized = {}
-    for key, value in parsed.items():
-        target_key = SECTION_ALIASES.get(key, key)
-        if target_key in SECTION_KEYS:
-            normalized[target_key] = str(value).strip()
+    for line in text.splitlines():
+        stripped = line.strip()
 
-    missing = [key for key in SECTION_KEYS if not normalized.get(key)]
-    if missing:
-        raise ValueError(f"LLM response missing required sections: {', '.join(missing)}")
+        if stripped in markers:
+            current_key = markers[stripped]
+            continue
 
-    return normalized
+        if current_key:
+            sections[current_key] += line + "\n"
 
-
-def _strip_code_fence(content: str) -> str:
-    cleaned = content.strip()
-    if not cleaned.startswith("```"):
-        return cleaned
-
-    lines = cleaned.splitlines()
-    if lines and lines[0].startswith("```"):
-        lines = lines[1:]
-    if lines and lines[-1].strip() == "```":
-        lines = lines[:-1]
-    return "\n".join(lines).strip()
+    return {key: value.strip() for key, value in sections.items()}
