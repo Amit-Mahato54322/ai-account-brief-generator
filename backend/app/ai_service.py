@@ -60,7 +60,7 @@ def generate_mock_brief(
             "Would it be helpful to compare the current workflow against a lightweight "
             "implementation path and identify the highest-impact opportunities?\n\n"
             "Best,\n"
-            "{{sender_name}}"
+            "{sender_name}"
         ),
     }
 
