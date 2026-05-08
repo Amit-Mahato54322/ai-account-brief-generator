@@ -80,7 +80,7 @@ VITE_API_BASE_URL=http://127.0.0.1:8000
 7. Add the final URL as `DATABASE_URL` in `backend/.env`.
 8. Run the backend. SQLAlchemy creates the `users`, `accounts`, and `briefs` tables automatically on startup.
 
-Keep the `?pgbouncer=true` pooler format if Supabase provides it. The backend uses `pool_pre_ping=True` and does not configure prepared statements.
+Keep the `?pgbouncer=true` pooler format if Supabase provides it. The backend uses `pool_pre_ping=True`, does not configure prepared statements, and removes the `pgbouncer` marker before handing the URL to `psycopg2` because it is not a libpq connection option.
 
 ## Backend Setup
 
