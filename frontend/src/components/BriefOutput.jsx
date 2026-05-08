@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { formatBriefMarkdown, slugifyBriefFilename } from "../utils/markdown.js";
 
 const sections = [
   ["company_summary", "Company Summary"],
@@ -41,7 +42,7 @@ function BriefOutput({ brief, onBriefChange }) {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `${slugify(brief.company_name)}-account-brief.md`;
+    link.download = `${slugifyBriefFilename(brief.company_name)}-account-brief.md`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -82,34 +83,6 @@ function BriefOutput({ brief, onBriefChange }) {
       </div>
     </div>
   );
-}
-
-export function formatBriefMarkdown(brief) {
-  return `# Account Brief: ${brief.company_name}
-
-## Company Summary
-${brief.generated_sections.company_summary}
-
-## Possible Pain Points
-${brief.generated_sections.pain_points}
-
-## Technical Discovery Questions
-${brief.generated_sections.discovery_questions}
-
-## Suggested Product Angle
-${brief.generated_sections.product_angle}
-
-## Follow-Up Email Draft
-${brief.generated_sections.follow_up_email}
-`;
-}
-
-function slugify(value) {
-  return value
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "") || "account-brief";
 }
 
 export default BriefOutput;
