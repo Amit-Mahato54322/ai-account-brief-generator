@@ -1,7 +1,36 @@
+import json
+import logging
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+from openai import OpenAI
+
 from app.prompt_templates import build_account_brief_prompt
 
 
 BriefSections = dict[str, str]
+logger = logging.getLogger(__name__)
+
+SECTION_KEYS = [
+    "company_summary",
+    "pain_points",
+    "discovery_questions",
+    "product_angle",
+    "follow_up_email",
+]
+
+SECTION_ALIASES = {
+    "Company Summary": "company_summary",
+    "Possible Pain Points": "pain_points",
+    "Technical Discovery Questions": "discovery_questions",
+    "Suggested Product Angle": "product_angle",
+    "Follow-Up Email Draft": "follow_up_email",
+}
+
+DEFAULT_MODEL = "gpt-4o-mini"
+ENV_PATH = Path(__file__).resolve().parents[1] / ".env"
+load_dotenv(ENV_PATH)
 
 
 def generate_mock_brief(
@@ -71,9 +100,51 @@ def generate_account_brief(
     product_area: str | None,
     raw_notes: str,
 ) -> BriefSections:
-    # Building the prompt here keeps the mock and future real LLM path aligned.
-    build_account_brief_prompt(company_name, website, product_area, raw_notes)
-    return generate_mock_brief(company_name, website, product_area, raw_notes)
+    api_key = os.getenv("OPENAI_API_KEY", "").strip()
+    if not api_key:
+        return generate_mock_brief(company_name, website, product_area, raw_notes)
+
+    try:
+        return generate_llm_brief(company_name, website, product_area, raw_notes, api_key)
+    except Exception:
+        logger.warning("LLM generation failed; using mock fallback.")
+        return generate_mock_brief(company_name, website, product_area, raw_notes)
+
+
+def generate_llm_brief(
+    company_name: str,
+    website: str | None,
+    product_area: str | None,
+    raw_notes: str,
+    api_key: str,
+) -> BriefSections:
+    prompt = build_account_brief_prompt(company_name, website, product_area, raw_notes)
+    client = OpenAI(api_key=api_key)
+    response = client.chat.completions.create(
+        model=DEFAULT_MODEL,
+        messages=[
+            {
+                "role": "system",
+                "content": (
+                    "You produce concise account briefs for developer GTM teams. "
+                    "Return valid JSON only."
+                ),
+            },
+            {
+                "role": "user",
+                "content": (
+                    f"{prompt}\n\n"
+                    "Return a valid JSON object with exactly these snake_case keys: "
+                    "company_summary, pain_points, discovery_questions, product_angle, "
+                    "follow_up_email. Do not wrap the JSON in Markdown."
+                ),
+            },
+        ],
+        temperature=0.2,
+    )
+
+    content = response.choices[0].message.content or ""
+    return _parse_llm_response(content)
 
 
 def _preview(text: str, limit: int = 260) -> str:
@@ -81,3 +152,34 @@ def _preview(text: str, limit: int = 260) -> str:
     if len(normalized) <= limit:
         return normalized
     return normalized[: limit - 3].rstrip() + "..."
+
+
+def _parse_llm_response(content: str) -> BriefSections:
+    parsed = json.loads(_strip_code_fence(content))
+    if not isinstance(parsed, dict):
+        raise ValueError("LLM response was not a JSON object.")
+
+    normalized = {}
+    for key, value in parsed.items():
+        target_key = SECTION_ALIASES.get(key, key)
+        if target_key in SECTION_KEYS:
+            normalized[target_key] = str(value).strip()
+
+    missing = [key for key in SECTION_KEYS if not normalized.get(key)]
+    if missing:
+        raise ValueError(f"LLM response missing required sections: {', '.join(missing)}")
+
+    return normalized
+
+
+def _strip_code_fence(content: str) -> str:
+    cleaned = content.strip()
+    if not cleaned.startswith("```"):
+        return cleaned
+
+    lines = cleaned.splitlines()
+    if lines and lines[0].startswith("```"):
+        lines = lines[1:]
+    if lines and lines[-1].strip() == "```":
+        lines = lines[:-1]
+    return "\n".join(lines).strip()

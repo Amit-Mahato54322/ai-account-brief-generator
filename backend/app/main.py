@@ -66,7 +66,7 @@ def generate_brief(request: BriefRequest) -> dict:
     try:
         generated_sections = generate_account_brief(company_name, website, product_area, raw_notes)
     except Exception:
-        logger.warning("Brief generation failed; falling back to mock generator.", exc_info=True)
+        logger.warning("Brief generation failed; falling back to mock generator.")
         generated_sections = generate_mock_brief(company_name, website, product_area, raw_notes)
 
     saved_brief = create_brief(account_id, raw_notes, generated_sections)
