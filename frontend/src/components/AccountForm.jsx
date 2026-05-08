@@ -8,7 +8,7 @@ const initialForm = {
   raw_notes: "",
 };
 
-function AccountForm({ onGenerated, onGenerationStateChange }) {
+function AccountForm({ token, onGenerated, onGenerationStateChange }) {
   const [formData, setFormData] = useState(initialForm);
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState("");
@@ -32,6 +32,11 @@ function AccountForm({ onGenerated, onGenerationStateChange }) {
       return;
     }
 
+    if (!token) {
+      setSubmitError("Login is required before generating briefs.");
+      return;
+    }
+
     setIsSubmitting(true);
     onGenerationStateChange(true);
     try {
@@ -40,7 +45,7 @@ function AccountForm({ onGenerated, onGenerationStateChange }) {
         website: formData.website.trim(),
         product_area: formData.product_area.trim(),
         raw_notes: formData.raw_notes.trim(),
-      });
+      }, token);
       onGenerated(brief);
     } catch (error) {
       setSubmitError(error.message || "Brief generation failed.");
@@ -84,7 +89,9 @@ function AccountForm({ onGenerated, onGenerationStateChange }) {
           value={formData.product_area}
           onChange={handleChange}
           placeholder="Developer platform, edge compute, API security"
+          aria-invalid={Boolean(errors.product_area)}
         />
+        {errors.product_area ? <small>{errors.product_area}</small> : null}
       </label>
 
       <label>
@@ -114,6 +121,10 @@ function validate(formData) {
 
   if (!formData.company_name.trim()) {
     nextErrors.company_name = "Company name is required.";
+  }
+
+  if (!formData.product_area.trim()) {
+    nextErrors.product_area = "Product area is required.";
   }
 
   if (!formData.raw_notes.trim()) {

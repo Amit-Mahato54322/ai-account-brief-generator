@@ -3,29 +3,29 @@ import { formatBriefMarkdown, slugifyBriefFilename } from "../utils/markdown.js"
 
 const sections = [
   ["company_summary", "Company Summary"],
-  ["pain_points", "Possible Pain Points"],
-  ["discovery_questions", "Technical Discovery Questions"],
-  ["product_angle", "Suggested Product Angle"],
-  ["follow_up_email", "Follow-Up Email Draft"],
+  ["pain_points", "Pain Points"],
+  ["discovery_questions", "Discovery Questions"],
+  ["product_angle", "Product Angle"],
+  ["follow_up_email", "Follow-Up Email"],
 ];
 
 function BriefOutput({ brief, onBriefChange }) {
-  const [sectionsState, setSectionsState] = useState(brief.generated_sections);
+  const [sectionsState, setSectionsState] = useState(getBriefSections(brief));
   const [copyStatus, setCopyStatus] = useState("");
 
   useEffect(() => {
-    setSectionsState(brief.generated_sections);
+    setSectionsState(getBriefSections(brief));
     setCopyStatus("");
   }, [brief]);
 
   function updateSection(key, value) {
     const nextSections = { ...sectionsState, [key]: value };
     setSectionsState(nextSections);
-    onBriefChange({ ...brief, generated_sections: nextSections });
+    onBriefChange({ ...brief, ...nextSections });
   }
 
   async function copyBrief() {
-    const markdown = formatBriefMarkdown({ ...brief, generated_sections: sectionsState });
+    const markdown = formatBriefMarkdown({ ...brief, ...sectionsState });
     try {
       await navigator.clipboard.writeText(markdown);
       setCopyStatus("Copied");
@@ -37,7 +37,7 @@ function BriefOutput({ brief, onBriefChange }) {
   }
 
   function exportMarkdown() {
-    const markdown = formatBriefMarkdown({ ...brief, generated_sections: sectionsState });
+    const markdown = formatBriefMarkdown({ ...brief, ...sectionsState });
     const blob = new Blob([markdown], { type: "text/markdown;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -83,6 +83,17 @@ function BriefOutput({ brief, onBriefChange }) {
       </div>
     </div>
   );
+}
+
+function getBriefSections(brief) {
+  return {
+    company_summary: brief.company_summary || brief.generated_sections?.company_summary || "",
+    pain_points: brief.pain_points || brief.generated_sections?.pain_points || "",
+    discovery_questions:
+      brief.discovery_questions || brief.generated_sections?.discovery_questions || "",
+    product_angle: brief.product_angle || brief.generated_sections?.product_angle || "",
+    follow_up_email: brief.follow_up_email || brief.generated_sections?.follow_up_email || "",
+  };
 }
 
 export default BriefOutput;

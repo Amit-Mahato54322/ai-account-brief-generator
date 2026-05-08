@@ -37,6 +37,9 @@ function HistoryList({ briefs, selectedId, isLoading, error, onSelect }) {
             {brief.product_area || "Product area not provided"}
           </span>
           <span className="history-date">{formatDate(brief.created_at)}</span>
+          {brief.company_summary ? (
+            <span className="history-preview">{brief.company_summary}</span>
+          ) : null}
         </button>
       ))}
     </div>

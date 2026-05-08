@@ -133,6 +133,77 @@ h2 {
   border-bottom: 1px solid #e6ebf2;
 }
 
+.auth-shell {
+  display: grid;
+  place-items: start center;
+  min-height: 0;
+  padding-top: 42px;
+}
+
+.auth-panel {
+  width: min(440px, 100%);
+}
+
+.auth-tabs {
+  display: inline-flex;
+  overflow: hidden;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #f8fafc;
+}
+
+.auth-tabs button {
+  min-width: 84px;
+  border: 0;
+  background: transparent;
+  color: #53637c;
+  font-size: 0.86rem;
+  font-weight: 750;
+  padding: 7px 11px;
+}
+
+.auth-tabs button.active {
+  background: #1f6feb;
+  color: #ffffff;
+}
+
+.auth-form {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+}
+
+.auth-form label {
+  display: grid;
+  gap: 7px;
+  color: #2d3b52;
+  font-size: 0.92rem;
+  font-weight: 650;
+}
+
+.auth-form input {
+  width: 100%;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fbfdff;
+  color: #172033;
+  font-size: 0.95rem;
+  font-weight: 450;
+  line-height: 1.45;
+  outline: none;
+  padding: 9px 10px;
+  transition:
+    border-color 140ms ease,
+    box-shadow 140ms ease,
+    background 140ms ease;
+}
+
+.auth-form input:focus {
+  border-color: #2d6cdf;
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgb(45 108 223 / 14%);
+}
+
 .placeholder-block {
   display: grid;
   flex: 1;
@@ -190,10 +261,18 @@ h2 {
 }
 
 .history-meta,
-.history-date {
+.history-date,
+.history-preview {
   color: #596b84;
   font-size: 0.82rem;
   line-height: 1.35;
+}
+
+.history-preview {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
 }
 
 .history-state {
@@ -304,6 +383,10 @@ h2 {
 .secondary-button:hover {
   border-color: #9fb3ce;
   background: #f8fafc;
+}
+
+.logout-button {
+  flex: 0 0 auto;
 }
 
 .brief-output {

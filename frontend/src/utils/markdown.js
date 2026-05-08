@@ -1,21 +1,34 @@
 export function formatBriefMarkdown(brief) {
+  const sections = getBriefSections(brief);
+
   return `# Account Brief: ${brief.company_name}
 
 ## Company Summary
-${brief.generated_sections.company_summary}
+${sections.company_summary}
 
-## Possible Pain Points
-${brief.generated_sections.pain_points}
+## Pain Points
+${sections.pain_points}
 
-## Technical Discovery Questions
-${brief.generated_sections.discovery_questions}
+## Discovery Questions
+${sections.discovery_questions}
 
-## Suggested Product Angle
-${brief.generated_sections.product_angle}
+## Product Angle
+${sections.product_angle}
 
-## Follow-Up Email Draft
-${brief.generated_sections.follow_up_email}
+## Follow-Up Email
+${sections.follow_up_email}
 `;
+}
+
+function getBriefSections(brief) {
+  return {
+    company_summary: brief.company_summary || brief.generated_sections?.company_summary || "",
+    pain_points: brief.pain_points || brief.generated_sections?.pain_points || "",
+    discovery_questions:
+      brief.discovery_questions || brief.generated_sections?.discovery_questions || "",
+    product_angle: brief.product_angle || brief.generated_sections?.product_angle || "",
+    follow_up_email: brief.follow_up_email || brief.generated_sections?.follow_up_email || "",
+  };
 }
 
 export function slugifyBriefFilename(companyName) {
