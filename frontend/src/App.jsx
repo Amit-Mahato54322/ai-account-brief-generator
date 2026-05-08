@@ -1,4 +1,17 @@
+import { useState } from "react";
+import AccountForm from "./components/AccountForm.jsx";
+
+const sectionLabels = [
+  ["company_summary", "Company Summary"],
+  ["pain_points", "Possible Pain Points"],
+  ["discovery_questions", "Technical Discovery Questions"],
+  ["product_angle", "Suggested Product Angle"],
+  ["follow_up_email", "Follow-Up Email Draft"],
+];
+
 function App() {
+  const [currentBrief, setCurrentBrief] = useState(null);
+
   return (
     <div className="app-shell">
       <header className="app-header">
@@ -14,18 +27,31 @@ function App() {
           <div className="panel-heading">
             <h2>Account Context</h2>
           </div>
-          <div className="placeholder-block">
-            <span>Form setup in progress</span>
-          </div>
+          <AccountForm onGenerated={setCurrentBrief} />
         </section>
 
         <section className="panel">
           <div className="panel-heading">
             <h2>Generated Brief</h2>
           </div>
-          <div className="placeholder-block">
-            <span>No brief generated yet</span>
-          </div>
+          {currentBrief ? (
+            <div className="brief-preview">
+              <div className="brief-title">
+                <span>{currentBrief.company_name}</span>
+                {currentBrief.product_area ? <small>{currentBrief.product_area}</small> : null}
+              </div>
+              {sectionLabels.map(([key, label]) => (
+                <section className="brief-section" key={key}>
+                  <h3>{label}</h3>
+                  <p>{currentBrief.generated_sections[key]}</p>
+                </section>
+              ))}
+            </div>
+          ) : (
+            <div className="placeholder-block">
+              <span>No brief generated yet</span>
+            </div>
+          )}
         </section>
       </main>
 

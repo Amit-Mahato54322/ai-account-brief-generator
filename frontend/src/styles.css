@@ -27,6 +27,15 @@ textarea {
   font: inherit;
 }
 
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.72;
+}
+
 .app-shell {
   width: min(1180px, calc(100% - 32px));
   margin: 0 auto;
@@ -115,6 +124,128 @@ h2 {
 
 .history-panel {
   margin-top: 20px;
+}
+
+.account-form {
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+}
+
+.account-form label {
+  display: grid;
+  gap: 7px;
+  color: #2d3b52;
+  font-size: 0.92rem;
+  font-weight: 650;
+}
+
+.account-form input,
+.account-form textarea {
+  width: 100%;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fbfdff;
+  color: #172033;
+  font-size: 0.95rem;
+  font-weight: 450;
+  line-height: 1.45;
+  outline: none;
+  padding: 11px 12px;
+  transition:
+    border-color 140ms ease,
+    box-shadow 140ms ease,
+    background 140ms ease;
+}
+
+.account-form textarea {
+  min-height: 260px;
+  resize: vertical;
+}
+
+.account-form input:focus,
+.account-form textarea:focus {
+  border-color: #2d6cdf;
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgb(45 108 223 / 14%);
+}
+
+.account-form small {
+  color: #b42318;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.form-error {
+  border: 1px solid #f3b8b2;
+  border-radius: 8px;
+  background: #fff4f2;
+  color: #9f1c13;
+  font-size: 0.9rem;
+  padding: 10px 12px;
+}
+
+.primary-button {
+  min-height: 44px;
+  border: 0;
+  border-radius: 8px;
+  background: #1f6feb;
+  color: #ffffff;
+  font-weight: 750;
+  padding: 11px 16px;
+  transition:
+    background 140ms ease,
+    transform 140ms ease;
+}
+
+.primary-button:hover:not(:disabled) {
+  background: #175bc4;
+  transform: translateY(-1px);
+}
+
+.brief-preview {
+  display: grid;
+  gap: 14px;
+  padding: 20px;
+}
+
+.brief-title {
+  display: grid;
+  gap: 4px;
+  border-bottom: 1px solid #e6ebf2;
+  padding-bottom: 14px;
+}
+
+.brief-title span {
+  color: #0f172a;
+  font-size: 1.05rem;
+  font-weight: 750;
+}
+
+.brief-title small {
+  color: #53637c;
+  font-size: 0.86rem;
+}
+
+.brief-section {
+  border: 1px solid #e3e8f0;
+  border-radius: 8px;
+  background: #fbfdff;
+  padding: 14px;
+}
+
+.brief-section h3 {
+  margin: 0 0 8px;
+  color: #172033;
+  font-size: 0.92rem;
+}
+
+.brief-section p {
+  margin: 0;
+  color: #334155;
+  font-size: 0.92rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
 }
 
 @media (max-width: 840px) {
