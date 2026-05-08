@@ -6,7 +6,7 @@ A lightweight AI-assisted workflow tool that turns messy pasted company and acco
 
 This project was designed for a Cloudflare Developer GTM Intern resume portfolio. It demonstrates how AI workflow automation can help GTM and developer-facing teams turn unstructured account research into reusable briefs, discovery questions, product positioning, and follow-up drafts.
 
-The app works without secrets by default using a deterministic mock AI generator. Optional OpenAI-compatible LLM support can be enabled later with `OPENAI_API_KEY`.
+The app uses the Gemini API to turn account notes into structured briefs. Configure `GEMINI_API_KEY` in the backend `.env` file before generating briefs.
 
 ## Features
 
@@ -16,14 +16,14 @@ The app works without secrets by default using a deterministic mock AI generator
 - Edit generated sections in the browser.
 - Copy the full brief as Markdown.
 - Export the brief as a `.md` file.
-- Run fully with mock AI if no API key is configured.
-- Fall back to mock AI if the real LLM call fails.
+- Generate briefs with Gemini using the API key from the backend `.env` file.
+- Return a clear API error if Gemini is not configured or the model call fails.
 
 ## Tech Stack
 
 - Backend: Python, FastAPI, Pydantic, SQLite
 - Frontend: React, Vite, CSS
-- AI: deterministic mock generator plus optional OpenAI-compatible API call
+- AI: Gemini API via `google-genai`
 - Storage: local SQLite database
 - Version control: Git with phase-based commits
 
@@ -41,8 +41,8 @@ backend/
   app/main.py                    FastAPI app and route handlers
   app/schemas.py                 Pydantic request/response models
   app/database.py                SQLite setup and persistence helpers
-  app/ai_service.py              Mock and optional real LLM generation
-  app/prompt_templates.py        Prompt contract for consistent sections
+  app/ai_service.py              Gemini generation and response validation
+  app/prompt_templates.py        Prompt contract for structured JSON output
 ```
 
 ## API Endpoints
@@ -93,16 +93,15 @@ cp .env.example .env
 Then add:
 
 ```bash
-OPENAI_API_KEY=your_api_key_here
+GEMINI_API_KEY=your_api_key_here
+GEMINI_MODEL=gemini-2.5-flash
 ```
 
 Do not commit `.env`. It is ignored by Git.
 
-## Mock AI vs Real AI
+## Gemini Generation
 
-Mock AI is the default. If `OPENAI_API_KEY` is missing or empty, the backend returns a deterministic, grounded brief using the supplied company name, website, product area, and notes.
-
-If `OPENAI_API_KEY` is present, the backend tries an OpenAI-compatible chat completion request. If the call fails or the response cannot be parsed, the backend logs a safe warning and falls back to the mock generator.
+The backend requires `GEMINI_API_KEY`. If the key is missing, the Gemini SDK is not installed, the API call fails, or Gemini returns an invalid brief shape, `/generate-brief` returns an error instead of saving mock data.
 
 ## Example Input
 

@@ -13,13 +13,13 @@ AI Account Brief Generator converts that unstructured input into a consistent ac
 - Use SQLite for persistence without requiring an external database.
 - Keep database access in `database.py` instead of mixing SQL into route handlers.
 - Keep prompt construction in `prompt_templates.py` so the prompt contract is easy to review.
-- Use mock AI as the default so the app works without secrets, billing, or network calls.
-- Add optional real LLM support only after the mock workflow works end to end.
+- Use Gemini as the generation provider through `GEMINI_API_KEY` in the backend `.env` file.
+- Return explicit API errors when Gemini is not configured or cannot return a valid brief.
 - Keep the React UI close to an internal productivity tool: dense, readable, and focused on the workflow.
 
 ## Prompt Design
 
-The prompt asks for exactly five sections:
+The prompt asks Gemini for structured JSON that maps to exactly five saved brief sections:
 
 1. Company Summary
 2. Possible Pain Points
@@ -35,7 +35,7 @@ The prompt also instructs the model to:
 - Make the output practical for developer GTM or sales engineering teams.
 - Keep the tone professional and practical.
 
-For real LLM calls, the backend asks for valid JSON with snake_case keys so the response can be parsed into the same schema used by the mock generator.
+The backend validates Gemini output before saving it. Pain points and discovery questions are requested as arrays, then normalized into readable text for the existing API response schema.
 
 ## Database Schema
 
@@ -64,7 +64,7 @@ CREATE TABLE briefs (
 
 ## What I Learned
 
-- A reliable mock AI path is useful for demos because it removes dependency on API keys and external services.
+- A Gemini-only path makes configuration and model failures visible instead of silently saving placeholder content.
 - Prompt output contracts should align with application schemas so generated content is easy to validate and persist.
 - Small workflow tools still benefit from clean boundaries between API routes, persistence, prompt construction, and UI components.
 - Local SQLite works well for lightweight portfolio projects where persistence matters but infrastructure should stay simple.
@@ -75,4 +75,4 @@ CREATE TABLE briefs (
 - Implemented FastAPI endpoints for prompt processing, response validation, brief generation, and SQLite storage of accounts, inputs, and generated outputs.
 - Developed a React interface with saved brief history, copy-ready output, editable sections, and Markdown export, turning unstructured research notes into reusable GTM briefs.
 - Designed prompt templates that generate consistent 5-section outputs while instructing the model not to invent missing facts.
-- Added optional OpenAI-compatible LLM support with automatic fallback to deterministic mock generation when no API key is available.
+- Integrated Gemini generation with structured response validation and clear API errors when configuration or model calls fail.

@@ -1,5 +1,3 @@
-from pydantic import BaseModel
-from .ai_service import generate_account_brief
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 import logging
@@ -7,32 +5,10 @@ import logging
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.ai_service import generate_account_brief, generate_mock_brief
+from app.ai_service import BriefGenerationError, generate_account_brief
 from app.database import create_account, create_brief, get_all_briefs, get_brief_by_id, init_db
 from app.schemas import BriefRequest, BriefResponse
 
-class BriefRequest(BaseModel):
-    company_name: str
-    website: str = ""
-    product_area: str
-    raw_notes: str
-
-
-@app.post("/generate-brief")
-def generate_brief(request: BriefRequest):
-    brief = generate_account_brief(
-        company_name=request.company_name,
-        website=request.website,
-        product_area=request.product_area,
-        raw_notes=request.raw_notes,
-    )
-
-    return {
-        "company_name": request.company_name,
-        "website": request.website,
-        "product_area": request.product_area,
-        **brief,
-    }
 
 logger = logging.getLogger(__name__)
 
@@ -86,13 +62,13 @@ def generate_brief(request: BriefRequest) -> dict:
     if not raw_notes:
         raise HTTPException(status_code=400, detail="Raw account notes are required.")
 
-    account_id = create_account(company_name, website, product_area)
     try:
         generated_sections = generate_account_brief(company_name, website, product_area, raw_notes)
-    except Exception:
-        logger.warning("Brief generation failed; falling back to mock generator.")
-        generated_sections = generate_mock_brief(company_name, website, product_area, raw_notes)
+    except BriefGenerationError as exc:
+        logger.exception("Brief generation failed.")
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
 
+    account_id = create_account(company_name, website, product_area)
     saved_brief = create_brief(account_id, raw_notes, generated_sections)
     if not saved_brief:
         raise HTTPException(status_code=500, detail="Brief could not be saved.")
